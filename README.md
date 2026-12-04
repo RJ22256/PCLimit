@@ -46,7 +46,7 @@ You can control the cap from either the phone or the PC window. Changes show up 
 
 ## Building
 
-GitHub Actions builds both files on every push (see `.github/workflows/build.yml`). When you publish a release, the workflow attaches them to it automatically.
+GitHub Actions builds both files on every push. To publish a release, go to **Actions → Build → Run workflow**. That builds both files and publishes a release with them attached.
 
 Run from source (Python 3.8+ 64-bit, standard library only):
 

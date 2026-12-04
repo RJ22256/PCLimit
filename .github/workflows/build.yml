@@ -1,7 +1,8 @@
 name: Build
 
 # Builds PCLimit.exe (Windows) and PCLimit.apk (Android) on every push.
-# When you publish a GitHub release, both files are attached to it automatically.
+# To publish a release: Actions tab -> Build -> Run workflow -> tick "Publish a release".
+# (If you publish a release by hand instead, both files are attached to it automatically.)
 
 on:
   push:
@@ -9,6 +10,15 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a release with the .exe and .apk"
+        type: boolean
+        default: true
+      version:
+        description: "Version (leave blank to use the one in pclimit.py)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -65,3 +75,25 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${{ github.event.release.tag_name }}" PCLimit.apk --clobber
+
+  release:
+    name: Publish release
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          V="${INPUT_VERSION:-$(sed -n 's/^__version__ = "\(.*\)"/\1/p' pclimit.py)}"
+          V="v${V#v}"
+          echo "Publishing $V"
+          gh release create "$V" out/PCLimit.exe out/PCLimit.apk \
+            --target "$GITHUB_SHA" --title "PCLimit $V" --notes-file RELEASE_NOTES.md
