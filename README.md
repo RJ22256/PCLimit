@@ -1,43 +1,39 @@
 # PCLimit
 
-Control your PC's FPS cap from your phone. Drag a slider from **Off** up to **144 FPS** and the new cap is applied right away.
+Control your PC's FPS cap from your phone. Drag a slider from **Off** up to **144 FPS** and the cap is applied right away.
 
-PCLimit works on its own. It sets the **NVIDIA driver's built-in Max Frame Rate limiter** (the same setting as in NVIDIA Control Panel) directly through NVAPI, so you don't need RivaTuner, MSI Afterburner or any other tool.
+- **PCLimit.exe** runs on your PC, in a black-and-green NVIDIA-style window.
+- **PCLimit.apk** is the Android app. It finds your PC on your Wi-Fi automatically.
 
-## Features
+PCLimit works on its own. It sets the **NVIDIA driver's built-in Max Frame Rate limiter** (the same setting as in NVIDIA Control Panel) directly, so you don't need RivaTuner, Afterburner or any other tool.
 
-- Phone app with a big FPS readout, a slider (Off, then 20–144), ±1 and ±5 buttons, and presets for Off, 30, 60, 75, 120 and 144
-- Installs to your phone's home screen like a normal app (Android and iPhone)
-- Picks up changes made on the PC and shows whether it's connected
-- Protected by a pairing key, so other people on your Wi-Fi can't change your settings
-- A single Python file that uses only the standard library, so there's nothing extra to install
+## Download
 
-## Requirements
-
-- Windows 10 or 11 with an **NVIDIA GPU**
-- [Python 3.8+ (64-bit)](https://www.python.org/downloads/). During setup, tick **"Add python.exe to PATH"**.
-- A phone on the **same Wi-Fi network** as the PC
+Get **PCLimit.exe** and **PCLimit.apk** from [Releases](../../releases).
 
 ## Setup
 
-1. Download `PCLimit-vX.X.X.zip` from [Releases](../../releases) and extract it.
-2. Double-click **`Start PCLimit.bat`** and click **Yes** on the admin prompt. Saving driver settings needs admin rights.
-3. If Windows Firewall asks, allow access on **Private networks**.
-4. The window shows an address like `http://192.168.1.20:8765/?t=A1B2C3`. Open that address on your phone.
-5. Install it to your home screen:
-   - **Android (Chrome):** ⋮ menu → *Add to Home screen*
-   - **iPhone (Safari):** Share → *Add to Home Screen*
+**On your PC (Windows with an NVIDIA GPU)**
+1. Run **PCLimit.exe** and click **Yes** on the admin prompt. Saving driver settings needs admin rights.
+2. If Windows Firewall asks, allow access on **Private networks**.
+3. Leave the window open. It shows your **pairing key**.
 
-Keep the PCLimit window open on your PC while you use the app.
+**On your phone (Android)**
+1. Install **PCLimit.apk**. If Android asks, allow installs from your browser or file manager.
+2. Open PCLimit and tap **Find my PC**.
+3. Enter the pairing key shown on your PC, then tap **Connect**.
 
-## Options
+You can control the cap from either the phone or the PC window. Changes show up on both.
 
-```
-python pclimit.py --port 9000   # use a different port
-python pclimit.py --demo        # try the phone app without changing anything
-```
+**iPhone:** open the address shown in the PC window in Safari, then tap Share → *Add to Home Screen*.
 
-To change your pairing key, delete `pclimit_config.json` and start PCLimit again.
+## Features
+
+- A slider from Off up to 144, ±1 and ±5 buttons, and presets for Off, 30, 60, 75, 120 and 144
+- Automatic PC discovery on your Wi-Fi, so you don't have to type an IP address
+- Pairing-key protection, so other people on your network can't change your settings
+- Picks up changes made in NVIDIA Control Panel
+- Demo mode, so you can try it on a PC without an NVIDIA GPU
 
 ## Notes
 
@@ -45,3 +41,21 @@ To change your pairing key, delete `pclimit_config.json` and start PCLimit again
 - Most games pick up the new cap straight away. If a game doesn't, alt-tab out and back in, or restart the game.
 - The NVIDIA limiter doesn't go below 20 FPS. **Off** removes the cap.
 - AMD and Intel GPUs aren't supported yet.
+- PCLimit uses TCP port 8765 for the app and UDP port 8766 for discovery.
+- To get a new pairing key, delete `%APPDATA%\PCLimit\config.json`.
+
+## Building
+
+GitHub Actions builds both files on every push (see `.github/workflows/build.yml`). When you publish a release, the workflow attaches them to it automatically.
+
+Run from source (Python 3.8+ 64-bit, standard library only):
+
+```
+python pclimit.py           # desktop window
+python pclimit.py --nogui   # console only
+python pclimit.py --demo    # try it without changing anything
+```
+
+The Android app is in `android/`. To build it, run `gradle assembleRelease` with JDK 17 and the Android SDK.
+
+PCLimit isn't affiliated with NVIDIA.

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>PCLimit</title>
+<style>
+:root{--g:#76b900;--bg:#000;--line:#262626;--text:#fff;--dim:#8c8c8c;--bad:#ff4d4d;--cut:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,"Segoe UI",Arial,sans-serif;min-height:100%}
+body{display:flex;flex-direction:column;min-height:100vh;padding:16px;max-width:480px;margin:0 auto;
+ background:radial-gradient(120% 60% at 50% 0%,rgba(118,185,0,.13),transparent 60%),var(--bg)}
+.clip{clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
+header{display:flex;align-items:center;padding-bottom:14px;border-bottom:2px solid var(--g)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:3px;text-transform:uppercase}
+.brand i{display:block;width:8px;height:26px;background:var(--g);transform:skewX(-18deg)}
+.brand small{display:block;font-size:10px;letter-spacing:2px;color:var(--g);font-weight:700}
+.card{background:linear-gradient(180deg,#151515,#0c0c0c);padding:20px;margin-top:16px;position:relative}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--g)}
+h2{font-size:11px;color:var(--g);font-weight:800;letter-spacing:2.5px;text-transform:uppercase;margin:0 0 12px}
+p{color:var(--dim);font-size:14px;line-height:1.45;margin:0 0 14px}
+button{font:inherit;width:100%;color:#000;background:var(--g);border:0;padding:16px;font-size:15px;font-weight:800;letter-spacing:2px;text-transform:uppercase;
+ clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+button:active{filter:brightness(1.15);transform:scale(.98)}
+button.ghost{background:#1a1a1a;color:var(--text)}
+button:disabled{opacity:.6}
+label{display:block;font-size:10px;letter-spacing:2px;color:var(--dim);font-weight:800;text-transform:uppercase;margin:12px 0 6px}
+input{width:100%;font:inherit;font-size:18px;color:var(--text);background:#0a0a0a;border:1px solid var(--line);border-bottom:2px solid var(--g);padding:12px;outline:none;letter-spacing:1px}
+input:focus{border-color:var(--g)}
+#key{font-family:monospace;font-size:26px;letter-spacing:8px;text-transform:uppercase;text-align:center}
+.pcs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.pc{display:flex;align-items:center;justify-content:space-between;background:#1a1a1a;padding:14px 16px;font-weight:700}
+.pc.sel{background:#1f2a0d;box-shadow:inset 3px 0 0 var(--g)}
+.pc small{color:var(--dim);font-weight:400;font-family:monospace}
+.msg{font-size:13px;margin-top:10px;min-height:18px;color:var(--dim)}
+.msg.err{color:var(--bad)}
+.hidden{display:none}
+footer{margin-top:auto;padding-top:18px;text-align:center;font-size:11px;color:var(--dim)}
+</style></head><body>
+<header><div class="brand"><i></i><div>PCLimit<small>FPS Control</small></div></div></header>
+
+<div class="card clip hidden" id="offline">
+  <h2>Can't reach your PC</h2>
+  <p>Make sure PCLimit is running on your PC and your phone is on the same Wi-Fi.</p>
+  <button id="retry">Retry</button>
+</div>
+
+<div class="card clip">
+  <h2>1 · Find your PC</h2>
+  <p>Open <b>PCLimit</b> on your PC, then tap below.</p>
+  <button id="find">Find my PC</button>
+  <div class="pcs" id="pcs"></div>
+  <div class="msg" id="findmsg"></div>
+  <div id="manualbox" class="hidden">
+    <label for="addr">PC address</label>
+    <input id="addr" placeholder="192.168.1.20:8765" inputmode="url" autocomplete="off">
+  </div>
+  <div class="msg"><a href="#" id="manual" style="color:var(--g);text-decoration:none;font-weight:700">Enter address manually</a></div>
+</div>
+
+<div class="card clip">
+  <h2>2 · Pairing key</h2>
+  <p>Type the key shown in the PCLimit window on your PC.</p>
+  <input id="key" maxlength="6" placeholder="······" autocomplete="off" autocapitalize="characters">
+  <div style="height:14px"></div>
+  <button id="go">Connect</button>
+  <div class="msg" id="gomsg"></div>
+</div>
+
+<footer>PCLimit for Android</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const app=window.PCLimitApp;
+let chosen=null;
+
+const saved=app?app.savedUrl():'';
+if(location.hash==='#offline' && saved){ $('offline').classList.remove('hidden'); }
+$('retry').onclick=()=>app.connect(saved);
+if(saved){ try{ const u=new URL(saved); $('addr').value=u.host; $('key').value=u.searchParams.get('t')||''; chosen=u.host; }catch(e){} }
+
+$('manual').onclick=e=>{ e.preventDefault(); $('manualbox').classList.remove('hidden'); $('addr').focus(); };
+
+$('find').onclick=()=>{
+  $('find').disabled=true; $('find').textContent='Searching…';
+  $('findmsg').textContent=''; $('findmsg').className='msg'; $('pcs').innerHTML='';
+  app.discover();
+};
+
+window.onDiscovered=(list,err)=>{
+  $('find').disabled=false; $('find').textContent='Search again';
+  if(err){ $('findmsg').textContent='Search failed: '+err; $('findmsg').className='msg err'; }
+  else if(!list.length){
+    $('findmsg').innerHTML='No PC found. Check PCLimit is open on your PC and allowed through Windows Firewall, or enter the address manually.';
+    $('findmsg').className='msg err'; $('manualbox').classList.remove('hidden');
+  }
+  list.forEach((pc,i)=>{
+    const d=document.createElement('div'); d.className='pc clip';
+    d.innerHTML='<span></span><small></small>';
+    d.firstChild.textContent=pc.name; d.lastChild.textContent=pc.host+':'+pc.port;
+    d.onclick=()=>{ document.querySelectorAll('.pc').forEach(x=>x.classList.remove('sel')); d.classList.add('sel');
+      chosen=pc.host+':'+pc.port; $('addr').value=chosen; $('key').focus(); };
+    $('pcs').appendChild(d);
+    if(i===0) d.onclick();
+  });
+};
+
+$('go').onclick=()=>{
+  let addr=($('addr').value||chosen||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  const key=$('key').value.trim().toUpperCase();
+  const m=$('gomsg'); m.className='msg err';
+  if(!addr){ m.textContent='Find your PC first, or enter its address.'; return; }
+  if(!/:\d+$/.test(addr)) addr+=':8765';
+  if(key.length<6){ m.textContent='Enter the 6-character key from your PC.'; return; }
+  m.className='msg'; m.textContent='Connecting…';
+  app.connect('http://'+addr+'/?t='+encodeURIComponent(key));
+};
+</script></body></html>

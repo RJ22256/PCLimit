@@ -1,0 +1,67 @@
+name: Build
+
+# Builds PCLimit.exe (Windows) and PCLimit.apk (Android) on every push.
+# When you publish a GitHub release, both files are attached to it automatically.
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows .exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Build exe
+        run: |
+          pip install pyinstaller
+          pyinstaller --noconfirm --onefile --windowed --uac-admin --name PCLimit `
+            --icon assets/pclimit.ico `
+            --add-data "assets/pclimit.ico;." --add-data "assets/icon-192.png;." `
+            pclimit.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCLimit-Windows
+          path: dist/PCLimit.exe
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/PCLimit.exe --clobber
+
+  android:
+    name: Android .apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build apk
+        working-directory: android
+        run: gradle --no-daemon assembleRelease
+      - run: cp android/app/build/outputs/apk/release/app-release.apk PCLimit.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PCLimit-Android
+          path: PCLimit.apk
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" PCLimit.apk --clobber
