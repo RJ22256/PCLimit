@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>PCLimit</title>
 <style>
-:root{--g:#76b900;--bg:#000;--line:#262626;--text:#fff;--dim:#8c8c8c;--bad:#ff4d4d;--cut:14px}
+:root{--ease:cubic-bezier(.2,.8,.2,1);--g:#76b900;--bg:#000;--line:#262626;--text:#fff;--dim:#8c8c8c;--bad:#ff4d4d;--cut:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:Roboto,"Segoe UI",Arial,sans-serif;min-height:100%}
 body{display:flex;flex-direction:column;min-height:100vh;padding:16px;max-width:480px;margin:0 auto;
@@ -34,20 +34,42 @@ input:focus{border-color:var(--g)}
 .msg{font-size:13px;margin-top:10px;min-height:18px;color:var(--dim)}
 .msg.err{color:var(--bad)}
 .hidden{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-6px)}40%,60%{transform:translateX(6px)}}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+header{position:relative;border-bottom:0!important;animation:rise .5s var(--ease) both}
+header:after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--g);transform-origin:left;animation:grow .8s .15s var(--ease) both}
+.card{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*100ms + 120ms)}
+button{position:relative;overflow:hidden;transition:transform .12s var(--ease),filter .2s,opacity .2s}
+button.busy:after{content:"";position:absolute;top:0;bottom:0;left:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:sweep .9s linear infinite}
+.radar{position:relative;height:0;overflow:hidden;transition:height .35s var(--ease)}
+.radar.on{height:70px}
+.radar i{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border:2px solid var(--g);transform:rotate(45deg)}
+.radar.on i{animation:ping 1.4s var(--ease) infinite}.radar.on i:nth-child(2){animation-delay:.45s}.radar.on i:nth-child(3){animation-delay:.9s}
+.pc{animation:rise .45s var(--ease) both;transition:background .25s,box-shadow .25s}
+input{transition:border-color .25s,box-shadow .25s}
+input:focus{box-shadow:0 0 0 1px var(--g),0 0 18px rgba(118,185,0,.25)}
+.msg{transition:color .25s}
+.msg.err{animation:shake .45s}
+#manualbox{overflow:hidden;animation:rise .35s var(--ease) both}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 footer{margin-top:auto;padding-top:18px;text-align:center;font-size:11px;color:var(--dim)}
 </style></head><body>
 <header><div class="brand"><i></i><div>PCLimit<small>FPS Control</small></div></div></header>
 
-<div class="card clip hidden" id="offline">
+<div class="card clip hidden" id="offline" style="--i:0">
   <h2>Can't reach your PC</h2>
   <p>Make sure PCLimit is running on your PC and your phone is on the same Wi-Fi.</p>
   <button id="retry">Retry</button>
 </div>
 
-<div class="card clip">
+<div class="card clip" style="--i:1">
   <h2>1 · Find your PC</h2>
   <p>Open <b>PCLimit</b> on your PC, then tap below.</p>
   <button id="find">Find my PC</button>
+  <div class="radar" id="radar"><i></i><i></i><i></i></div>
   <div class="pcs" id="pcs"></div>
   <div class="msg" id="findmsg"></div>
   <div id="manualbox" class="hidden">
@@ -57,7 +79,7 @@ footer{margin-top:auto;padding-top:18px;text-align:center;font-size:11px;color:v
   <div class="msg"><a href="#" id="manual" style="color:var(--g);text-decoration:none;font-weight:700">Enter address manually</a></div>
 </div>
 
-<div class="card clip">
+<div class="card clip" style="--i:2">
   <h2>2 · Pairing key</h2>
   <p>Type the key shown in the PCLimit window on your PC.</p>
   <input id="key" maxlength="6" placeholder="······" autocomplete="off" autocapitalize="characters">
@@ -81,20 +103,20 @@ if(saved){ try{ const u=new URL(saved); $('addr').value=u.host; $('key').value=u
 $('manual').onclick=e=>{ e.preventDefault(); $('manualbox').classList.remove('hidden'); $('addr').focus(); };
 
 $('find').onclick=()=>{
-  $('find').disabled=true; $('find').textContent='Searching…';
+  $('find').disabled=true; $('find').textContent='Searching…'; $('find').classList.add('busy'); $('radar').classList.add('on');
   $('findmsg').textContent=''; $('findmsg').className='msg'; $('pcs').innerHTML='';
   app.discover();
 };
 
 window.onDiscovered=(list,err)=>{
-  $('find').disabled=false; $('find').textContent='Search again';
+  $('find').disabled=false; $('find').textContent='Search again'; $('find').classList.remove('busy'); $('radar').classList.remove('on');
   if(err){ $('findmsg').textContent='Search failed: '+err; $('findmsg').className='msg err'; }
   else if(!list.length){
     $('findmsg').innerHTML='No PC found. Check PCLimit is open on your PC and allowed through Windows Firewall, or enter the address manually.';
     $('findmsg').className='msg err'; $('manualbox').classList.remove('hidden');
   }
   list.forEach((pc,i)=>{
-    const d=document.createElement('div'); d.className='pc clip';
+    const d=document.createElement('div'); d.className='pc clip'; d.style.animationDelay=(i*80)+'ms';
     d.innerHTML='<span></span><small></small>';
     d.firstChild.textContent=pc.name; d.lastChild.textContent=pc.host+':'+pc.port;
     d.onclick=()=>{ document.querySelectorAll('.pc').forEach(x=>x.classList.remove('sel')); d.classList.add('sel');
@@ -107,11 +129,11 @@ window.onDiscovered=(list,err)=>{
 $('go').onclick=()=>{
   let addr=($('addr').value||chosen||'').trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
   const key=$('key').value.trim().toUpperCase();
-  const m=$('gomsg'); m.className='msg err';
+  const m=$('gomsg'); m.className='msg'; void m.offsetWidth; m.className='msg err';
   if(!addr){ m.textContent='Find your PC first, or enter its address.'; return; }
   if(!/:\d+$/.test(addr)) addr+=':8765';
   if(key.length<6){ m.textContent='Enter the 6-character key from your PC.'; return; }
-  m.className='msg'; m.textContent='Connecting…';
+  m.className='msg'; m.textContent='Connecting…'; $('go').classList.add('busy');
   app.connect('http://'+addr+'/?t='+encodeURIComponent(key));
 };
 </script></body></html>

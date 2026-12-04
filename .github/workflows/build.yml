@@ -33,6 +33,8 @@ jobs:
         with:
           python-version: "3.12"
           architecture: x64
+      - name: Self-test desktop window
+        run: python pclimit.py --demo --port 8790 --selftest 6
       - name: Build exe
         run: |
           pip install pyinstaller

@@ -29,7 +29,9 @@ You can control the cap from either the phone or the PC window. Changes show up 
 
 ## Features
 
-- A slider from Off up to 144, ±1 and ±5 buttons, and presets for Off, 30, 60, 75, 120 and 144
+- **Real time**: changes stream to your PC as you drag, and every phone and the PC window stay in sync instantly
+- Smooth animations throughout, plus haptic ticks on Android
+- A slider from Off up to 144, ±1 and ±5 buttons (hold to repeat), and presets for Off, 30, 60, 75, 120 and 144
 - Automatic PC discovery on your Wi-Fi, so you don't have to type an IP address
 - Pairing-key protection, so other people on your network can't change your settings
 - Picks up changes made in NVIDIA Control Panel

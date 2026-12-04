@@ -50,11 +50,17 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         web.addJavascriptInterface(new Bridge(), "PCLimitApp");
+        web.setAlpha(0f);
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                view.animate().alpha(1f).setDuration(260).start();
+            }
+
             @Override
             public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
                 if (req.isForMainFrame() && !req.getUrl().toString().startsWith("file:")) {
-                    view.loadUrl(SETUP + "#offline");
+                    go(SETUP + "#offline");
                 }
             }
         });
@@ -68,6 +74,12 @@ public class MainActivity extends Activity {
         moveTaskToBack(true);
     }
 
+    /** Fades the current page out, then loads the next one (it fades in when ready). */
+    private void go(String url) {
+        runOnUiThread(() -> web.animate().alpha(0f).setDuration(160)
+                .withEndAction(() -> web.loadUrl(url)).start());
+    }
+
     private void js(String code) {
         runOnUiThread(() -> web.evaluateJavascript(code, null));
     }
@@ -77,7 +89,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void connect(String url) {
             prefs.edit().putString("url", url).apply();
-            runOnUiThread(() -> web.loadUrl(url));
+            go(url);
         }
 
         @JavascriptInterface
@@ -87,7 +99,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void changePc() {
-            runOnUiThread(() -> web.loadUrl(SETUP));
+            go(SETUP);
         }
 
         @JavascriptInterface
